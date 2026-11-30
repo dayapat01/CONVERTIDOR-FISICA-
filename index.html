@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f7ff">
+  <title>Unita — Conversor de unidades físicas</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f5f7ff;
+      --surface: #ffffff;
+      --surface-soft: #f8f9ff;
+      --text: #20233a;
+      --muted: #777b94;
+      --line: #e9eaf2;
+      --shadow: 0 20px 60px rgb(49 54 100 / 9%);
+      --accent: #6858e8;
+      --accent-soft: #efedff;
+      --input: #ffffff;
+      --danger: #c64055;
+      --radius: 22px;
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --page: #151622;
+      --surface: #202131;
+      --surface-soft: #27283a;
+      --text: #f3f3fb;
+      --muted: #a4a6bc;
+      --line: #38394c;
+      --shadow: 0 20px 60px rgb(0 0 0 / 24%);
+      --accent: #a79aff;
+      --accent-soft: #35304e;
+      --input: #27283a;
+      --danger: #ff8291;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 38px 20px 48px;
+      background:
+        radial-gradient(ellipse at 12% 2%, rgb(111 91 239 / 10%), transparent 30rem),
+        radial-gradient(ellipse at 92% 18%, rgb(38 199 184 / 9%), transparent 26rem),
+        var(--page);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+
+    .app { width: min(100%, 980px); margin: 0 auto; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 36px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; }
+
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 14px;
+      background: linear-gradient(140deg, #8173ff, #5744d8);
+      box-shadow: 0 8px 18px rgb(104 88 232 / 25%);
+      color: white;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .brand-name { font-size: 19px; font-weight: 800; letter-spacing: -.5px; }
+    .brand-tag { margin-top: 2px; color: var(--muted); font-size: 11px; }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 650;
+      transition: transform 150ms ease, border-color 150ms ease;
+    }
+
+    .theme-toggle:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .theme-toggle svg { width: 17px; height: 17px; }
+
+    .intro { margin-bottom: 27px; text-align: center; }
+    .eyebrow {
+      margin: 0 0 9px;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+    }
+    h1 { margin: 0; font-size: clamp(29px, 5vw, 43px); letter-spacing: -1.7px; }
+    .intro p:last-child { margin: 11px 0 0; color: var(--muted); font-size: 15px; }
+
+    .converter-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 27px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .magnitude-tabs {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 9px;
+      padding: 20px 22px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-soft);
+    }
+
+    .magnitude-tab {
+      --tone: #6959e8;
+      --tone-soft: #efedff;
+      display: flex;
+      min-height: 66px;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid transparent;
+      border-radius: 15px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 700;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease, transform 150ms ease;
+    }
+
+    .magnitude-tab:hover { transform: translateY(-2px); color: var(--tone); }
+    .magnitude-tab[aria-selected="true"] {
+      border-color: color-mix(in srgb, var(--tone) 20%, transparent);
+      background: var(--tone-soft);
+      color: var(--tone);
+    }
+
+    .tab-icon { font-size: 20px; line-height: 1; }
+    .length { --tone: #5d65df; --tone-soft: #eeefff; }
+    .area { --tone: #c254c7; --tone-soft: #f9eafa; }
+    .volume { --tone: #258fce; --tone-soft: #e7f5ff; }
+    .mass { --tone: #e47b35; --tone-soft: #fff0e5; }
+    .time { --tone: #28a681; --tone-soft: #e5f7f0; }
+    .temperature { --tone: #e45465; --tone-soft: #ffeaed; }
+
+    [data-theme="dark"] .length { --tone-soft: #303252; }
+    [data-theme="dark"] .area { --tone-soft: #402b45; }
+    [data-theme="dark"] .volume { --tone-soft: #203a4c; }
+    [data-theme="dark"] .mass { --tone-soft: #493328; }
+    [data-theme="dark"] .time { --tone-soft: #214237; }
+    [data-theme="dark"] .temperature { --tone-soft: #482b35; }
+
+    .converter-content { padding: 30px clamp(20px, 5vw, 48px) 34px; }
+    .section-label {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+    }
+
+    .value-input, .unit-select {
+      width: 100%;
+      min-height: 55px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      outline: none;
+      background: var(--input);
+      color: var(--text);
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .value-input { padding: 0 16px; font-size: 19px; font-weight: 650; }
+    .unit-select { padding: 0 40px 0 14px; cursor: pointer; font-size: 14px; font-weight: 600; }
+    .value-input:focus, .unit-select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
+    }
+
+    .conversion-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 46px minmax(0, 1fr);
+      align-items: end;
+      gap: 17px;
+      margin-top: 23px;
+    }
+
+    .swap-button {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      margin-bottom: 5px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface-soft);
+      color: var(--accent);
+      cursor: pointer;
+      transition: transform 180ms ease, background 150ms ease;
+    }
+
+    .swap-button:hover { transform: rotate(180deg); background: var(--accent-soft); }
+    .swap-button svg { width: 19px; height: 19px; }
+
+    .form-actions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: 28px; }
+    .primary-button, .secondary-button {
+      min-height: 48px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: 14px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 750;
+      transition: transform 150ms ease, box-shadow 150ms ease, background 150ms ease;
+    }
+    .primary-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      background: linear-gradient(135deg, #7969f2, #5b49db);
+      box-shadow: 0 8px 18px rgb(104 88 232 / 22%);
+      color: #fff;
+    }
+    .primary-button:hover { transform: translateY(-2px); box-shadow: 0 11px 22px rgb(104 88 232 / 30%); }
+    .primary-button svg { width: 17px; height: 17px; }
+    .secondary-button { border: 1px solid var(--line); background: var(--surface); color: var(--muted); }
+    .secondary-button:hover { background: var(--surface-soft); color: var(--text); }
+
+    .error-message {
+      display: none;
+      margin: 18px 0 0;
+      padding: 12px 14px;
+      border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .error-message.is-visible { display: block; }
+
+    .result-panel {
+      display: none;
+      margin-top: 26px;
+      padding: 21px 23px;
+      border: 1px solid color-mix(in srgb, var(--accent) 19%, transparent);
+      border-radius: 17px;
+      background: linear-gradient(120deg, var(--accent-soft), var(--surface-soft));
+      animation: reveal 240ms ease both;
+    }
+    .result-panel.is-visible { display: block; }
+    .result-caption { margin: 0 0 7px; color: var(--muted); font-size: 12px; font-weight: 650; }
+    .result-value { margin: 0; color: var(--text); font-size: clamp(20px, 4vw, 27px); font-weight: 800; letter-spacing: -.5px; overflow-wrap: anywhere; }
+    .result-value strong { color: var(--accent); }
+    @keyframes reveal { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .history-card {
+      margin-top: 22px;
+      padding: 23px 26px 13px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: 0 10px 30px rgb(49 54 100 / 4%);
+    }
+    .history-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .history-heading h2 { margin: 0; font-size: 16px; letter-spacing: -.25px; }
+    .history-count { color: var(--muted); font-size: 12px; }
+    .history-list { margin: 10px 0 0; padding: 0; list-style: none; }
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .history-expression { font-weight: 700; }
+    .history-meta { flex: 0 0 auto; color: var(--muted); font-size: 11px; }
+    .history-empty { padding: 19px 0 12px; color: var(--muted); font-size: 13px; text-align: center; }
+
+    .footer-note { margin: 22px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
+
+    @media (max-width: 720px) {
+      body { padding: 25px 14px 35px; }
+      .topbar { margin-bottom: 29px; }
+      .magnitude-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 15px; }
+      .magnitude-tab { min-height: 58px; flex-direction: column; gap: 5px; font-size: 11px; }
+      .tab-icon { font-size: 18px; }
+      .converter-content { padding-top: 25px; }
+    }
+
+    @media (max-width: 480px) {
+      .brand-tag { display: none; }
+      .theme-toggle { padding: 9px 11px; font-size: 12px; }
+      .conversion-row { grid-template-columns: minmax(0, 1fr) 40px; gap: 11px; }
+      .conversion-row .unit-field:last-child { grid-column: 1 / -1; }
+      .conversion-row .swap-button { grid-column: 2; grid-row: 1; width: 40px; }
+      .conversion-row .unit-field:first-child { grid-column: 1; grid-row: 1; }
+      .conversion-row .unit-field:last-child { grid-row: 2; }
+      .form-actions { display: grid; grid-template-columns: 1fr; }
+      .history-card { padding: 20px 18px 10px; }
+      .history-item { align-items: flex-start; flex-direction: column; gap: 5px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand" aria-label="Unita, conversor de unidades">
+        <div class="brand-mark" aria-hidden="true">↗</div>
+        <div>
+          <div class="brand-name">unita</div>
+          <div class="brand-tag">Conversor de unidades físicas</div>
+        </div>
+      </div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Cambiar a modo oscuro">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z"></path>
+        </svg>
+        <span id="themeLabel">Modo oscuro</span>
+      </button>
+    </header>
+
+    <section class="intro" aria-labelledby="pageTitle">
+      <p class="eyebrow">Ciencia en un clic</p>
+      <h1 id="pageTitle">Convierte sin complicaciones</h1>
+      <p>Elige una magnitud, introduce un valor y deja que las unidades hagan el resto.</p>
+    </section>
+
+    <section class="converter-card" aria-label="Conversor de unidades">
+      <div class="magnitude-tabs" id="magnitudeTabs" role="tablist" aria-label="Magnitud física">
+        <button class="magnitude-tab length" type="button" role="tab" aria-selected="true" data-magnitude="longitud"><span class="tab-icon" aria-hidden="true">↔</span>Longitud</button>
+        <button class="magnitude-tab area" type="button" role="tab" aria-selected="false" data-magnitude="area"><span class="tab-icon" aria-hidden="true">▧</span>Área</button>
+        <button class="magnitude-tab volume" type="button" role="tab" aria-selected="false" data-magnitude="volumen"><span class="tab-icon" aria-hidden="true">◈</span>Volumen</button>
+        <button class="magnitude-tab mass" type="button" role="tab" aria-selected="false" data-magnitude="masa"><span class="tab-icon" aria-hidden="true">⚖</span>Masa</button>
+        <button class="magnitude-tab time" type="button" role="tab" aria-selected="false" data-magnitude="tiempo"><span class="tab-icon" aria-hidden="true">◷</span>Tiempo</button>
+        <button class="magnitude-tab temperature" type="button" role="tab" aria-selected="false" data-magnitude="temperatura"><span class="tab-icon" aria-hidden="true">♨</span>Temperatura</button>
+      </div>
+
+      <div class="converter-content">
+        <form id="conversionForm" novalidate>
+          <label class="section-label" for="valueInput">Valor que quieres convertir</label>
+          <input class="value-input" id="valueInput" type="text" inputmode="decimal" autocomplete="off" placeholder="Por ejemplo, 5" aria-describedby="errorMessage">
+
+          <div class="conversion-row">
+            <div class="unit-field">
+              <label class="section-label" for="fromUnit">De</label>
+              <select class="unit-select" id="fromUnit" aria-label="Unidad de origen"></select>
+            </div>
+            <button class="swap-button" id="swapButton" type="button" aria-label="Intercambiar unidades">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 7h13l-3-3"></path><path d="m20 7-3 3"></path><path d="M17 17H4l3 3"></path><path d="m4 17 3-3"></path>
+              </svg>
+            </button>
+            <div class="unit-field">
+              <label class="section-label" for="toUnit">A</label>
+              <select class="unit-select" id="toUnit" aria-label="Unidad de destino"></select>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="primary-button" type="submit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h10"></path><path d="m17 16 3 3 3-3"></path>
+              </svg>
+              Convertir
+            </button>
+            <button class="secondary-button" id="newConversionButton" type="button">Nueva conversión</button>
+          </div>
+        </form>
+
+        <p class="error-message" id="errorMessage" role="alert" aria-live="polite"></p>
+        <section class="result-panel" id="resultPanel" aria-live="polite" aria-label="Resultado de la conversión">
+          <p class="result-caption">Resultado de la conversión</p>
+          <p class="result-value" id="resultValue"></p>
+        </section>
+      </div>
+    </section>
+
+    <section class="history-card" aria-labelledby="historyTitle">
+      <div class="history-heading">
+        <h2 id="historyTitle">Conversiones recientes</h2>
+        <span class="history-count" id="historyCount">0 de 5</span>
+      </div>
+      <ul class="history-list" id="historyList" aria-live="polite">
+        <li class="history-empty">Tus conversiones aparecerán aquí.</li>
+      </ul>
+    </section>
+    <p class="footer-note">Unidades precisas para tus cálculos de cada día.</p>
+  </main>
+
+  <script>
+    "use strict";
+
+    // Guarda los factores de conversión respecto a la unidad base de cada magnitud.
+    const unidades = {
+      longitud: {
+        nombre: "Longitud",
+        simbolo: "m",
+        unidades: [
+          { nombre: "Metro", simbolo: "m", factor: 1 },
+          { nombre: "Centímetro", simbolo: "cm", factor: 0.01 },
+          { nombre: "Kilómetro", simbolo: "km", factor: 1000 },
+          { nombre: "Pulgada", simbolo: "in", factor: 0.0254 },
+          { nombre: "Pie", simbolo: "ft", factor: 0.3048 }
+        ]
+      },
+      area: {
+        nombre: "Área",
+        simbolo: "m²",
+        unidades: [
+          { nombre: "Metro cuadrado", simbolo: "m²", factor: 1 },
+          { nombre: "Centímetro cuadrado", simbolo: "cm²", factor: 0.0001 },
+          { nombre: "Kilómetro cuadrado", simbolo: "km²", factor: 1000000 },
+          { nombre: "Pie cuadrado", simbolo: "ft²", factor: 0.09290304 }
+        ]
+      },
+      volumen: {
+        nombre: "Volumen",
+        simbolo: "L",
+        unidades: [
+          { nombre: "Litro", simbolo: "L", factor: 1 },
+          { nombre: "Mililitro", simbolo: "mL", factor: 0.001 },
+          { nombre: "Metro cúbico", simbolo: "m³", factor: 1000 },
+          { nombre: "Centímetro cúbico", simbolo: "cm³", factor: 0.001 },
+          { nombre: "Galón estadounidense", simbolo: "gal US", factor: 3.785411784 },
+          { nombre: "Pie cúbico", simbolo: "ft³", factor: 28.316846592 }
+        ]
+      },
+      masa: {
+        nombre: "Masa",
+        simbolo: "kg",
+        unidades: [
+          { nombre: "Kilogramo", simbolo: "kg", factor: 1 },
+          { nombre: "Gramo", simbolo: "g", factor: 0.001 },
+          { nombre: "Tonelada corta estadounidense", simbolo: "ton US", factor: 907.18474 },
+          { nombre: "Libra", simbolo: "lb", factor: 0.45359237 },
+          { nombre: "Onza", simbolo: "oz", factor: 0.028349523125 }
+        ]
+      },
+      tiempo: {
+        nombre: "Tiempo",
+        simbolo: "s",
+        unidades: [
+          { nombre: "Segundo", simbolo: "s", factor: 1 },
+          { nombre: "Minuto", simbolo: "min", factor: 60 },
+          { nombre: "Hora", simbolo: "h", factor: 3600 },
+          { nombre: "Día", simbolo: "día", factor: 86400 },
+          { nombre: "Mes (30 días)", simbolo: "mes", factor: 2592000 },
+          { nombre: "Año (365 días)", simbolo: "año", factor: 31536000 }
+        ]
+      },
+      temperatura: {
+        nombre: "Temperatura",
+        simbolo: "°C",
+        unidades: [
+          { nombre: "Grado Celsius", simbolo: "°C" },
+          { nombre: "Grado Fahrenheit", simbolo: "°F" },
+          { nombre: "Kelvin", simbolo: "K" }
+        ]
+      }
+    };
+
+    const formulario = document.querySelector("#conversionForm");
+    const selectorOrigen = document.querySelector("#fromUnit");
+    const selectorDestino = document.querySelector("#toUnit");
+    const entradaValor = document.querySelector("#valueInput");
+    const mensajeError = document.querySelector("#errorMessage");
+    const panelResultado = document.querySelector("#resultPanel");
+    const textoResultado = document.querySelector("#resultValue");
+    const listaHistorial = document.querySelector("#historyList");
+    const contadorHistorial = document.querySelector("#historyCount");
+    const botonTema = document.querySelector("#themeToggle");
+    const etiquetaTema = document.querySelector("#themeLabel");
+    const iconoTema = document.querySelector("#themeIcon");
+    let magnitudActual = "longitud";
+    let historial = [];
+
+    // Llena ambos selectores con las unidades que pertenecen a la magnitud activa.
+    function cargarUnidades(magnitud, preservarSeleccion = false) {
+      const datos = unidades[magnitud];
+      const origenAnterior = preservarSeleccion ? selectorOrigen.value : "";
+      const destinoAnterior = preservarSeleccion ? selectorDestino.value : "";
+      const opciones = datos.unidades.map((unidad, indice) => {
+        const opcion = document.createElement("option");
+        opcion.value = String(indice);
+        opcion.textContent = `${unidad.nombre} (${unidad.simbolo})`;
+        return opcion;
+      });
+
+      selectorOrigen.replaceChildren(...opciones.map((opcion) => opcion.cloneNode(true)));
+      selectorDestino.replaceChildren(...opciones.map((opcion) => opcion.cloneNode(true)));
+      selectorOrigen.value = datos.unidades.some((unidad, indice) => String(indice) === origenAnterior)
+        ? origenAnterior : "0";
+      selectorDestino.value = datos.unidades.some((unidad, indice) => String(indice) === destinoAnterior)
+        ? destinoAnterior : String(Math.min(1, datos.unidades.length - 1));
+    }
+
+    // Actualiza la pestaña activa, carga sus unidades y limpia mensajes obsoletos.
+    function seleccionarMagnitud(magnitud, elementoActivo) {
+      magnitudActual = magnitud;
+      document.querySelectorAll(".magnitude-tab").forEach((boton) => {
+        boton.setAttribute("aria-selected", String(boton === elementoActivo));
+      });
+      cargarUnidades(magnitud);
+      ocultarError();
+      ocultarResultado();
+    }
+
+    // Convierte el texto introducido a número, aceptando coma o punto decimal.
+    function leerValor(texto) {
+      const normalizado = texto.trim().replace(",", ".");
+      if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(normalizado)) {
+        return null;
+      }
+      const valor = Number(normalizado);
+      return Number.isFinite(valor) ? valor : null;
+    }
+
+    // Convierte una temperatura desde su escala original a grados Celsius.
+    function temperaturaACelsius(valor, simbolo) {
+      if (simbolo === "°F") return (valor - 32) * 5 / 9;
+      if (simbolo === "K") return valor - 273.15;
+      return valor;
+    }
+
+    // Convierte una temperatura en grados Celsius a la escala de destino.
+    function celsiusATemperatura(valorCelsius, simbolo) {
+      if (simbolo === "°F") return valorCelsius * 9 / 5 + 32;
+      if (simbolo === "K") return valorCelsius + 273.15;
+      return valorCelsius;
+    }
+
+    // Calcula el resultado usando factores SI o las fórmulas específicas de temperatura.
+    function convertir(valor, unidadOrigen, unidadDestino, magnitud) {
+      if (magnitud === "temperatura") {
+        const celsius = temperaturaACelsius(valor, unidadOrigen.simbolo);
+        return celsiusATemperatura(celsius, unidadDestino.simbolo);
+      }
+      return valor * unidadOrigen.factor / unidadDestino.factor;
+    }
+
+    // Formatea un número con coma decimal y hasta seis cifras decimales.
+    function formatearNumero(valor) {
+      return new Intl.NumberFormat("es-ES", {
+        maximumFractionDigits: 6,
+        useGrouping: false
+      }).format(valor);
+    }
+
+    // Muestra un error accesible y oculta cualquier resultado anterior.
+    function mostrarError(mensaje) {
+      mensajeError.textContent = mensaje;
+      mensajeError.classList.add("is-visible");
+      ocultarResultado();
+    }
+
+    // Oculta el mensaje de error actual.
+    function ocultarError() {
+      mensajeError.textContent = "";
+      mensajeError.classList.remove("is-visible");
+    }
+
+    // Oculta el resultado para dejar lista una conversión nueva.
+    function ocultarResultado() {
+      panelResultado.classList.remove("is-visible");
+      textoResultado.textContent = "";
+    }
+
+    // Añade una conversión al principio del historial y conserva solo las cinco más recientes.
+    function guardarEnHistorial(conversion) {
+      historial.unshift(conversion);
+      historial = historial.slice(0, 5);
+      dibujarHistorial();
+    }
+
+    // Renderiza el historial reciente y su contador en la página.
+    function dibujarHistorial() {
+      contadorHistorial.textContent = `${historial.length} de 5`;
+      if (historial.length === 0) {
+        const vacio = document.createElement("li");
+        vacio.className = "history-empty";
+        vacio.textContent = "Tus conversiones aparecerán aquí.";
+        listaHistorial.replaceChildren(vacio);
+        return;
+      }
+
+      const elementos = historial.map((conversion) => {
+        const elemento = document.createElement("li");
+        elemento.className = "history-item";
+        const expresion = document.createElement("span");
+        expresion.className = "history-expression";
+        expresion.textContent = `${conversion.entrada} ${conversion.simboloOrigen} = ${conversion.salida} ${conversion.simboloDestino}`;
+        const detalle = document.createElement("span");
+        detalle.className = "history-meta";
+        detalle.textContent = conversion.magnitud;
+        elemento.append(expresion, detalle);
+        return elemento;
+      });
+      listaHistorial.replaceChildren(...elementos);
+    }
+
+    // Valida los datos, calcula la conversión y presenta el resultado en pantalla.
+    function procesarConversion(evento) {
+      evento.preventDefault();
+      ocultarError();
+
+      const valor = leerValor(entradaValor.value);
+      if (entradaValor.value.trim() === "") {
+        mostrarError("Escribe un valor para poder convertirlo.");
+        entradaValor.focus();
+        return;
+      }
+      if (valor === null) {
+        mostrarError("El valor debe ser un número válido. Puedes usar coma o punto decimal.");
+        entradaValor.focus();
+        return;
+      }
+
+      const datos = unidades[magnitudActual];
+      const indiceOrigen = Number(selectorOrigen.value);
+      const indiceDestino = Number(selectorDestino.value);
+      const unidadOrigen = datos.unidades[indiceOrigen];
+      const unidadDestino = datos.unidades[indiceDestino];
+      if (!unidadOrigen || !unidadDestino) {
+        mostrarError("Selecciona unidades válidas para la magnitud elegida.");
+        return;
+      }
+
+      if (magnitudActual === "temperatura" && temperaturaACelsius(valor, unidadOrigen.simbolo) < -273.15) {
+        const limite = unidadOrigen.simbolo === "°F" ? "−459,67 °F" : unidadOrigen.simbolo === "K" ? "0 K" : "−273,15 °C";
+        mostrarError(`La temperatura no puede estar por debajo del cero absoluto (${limite}).`);
+        entradaValor.focus();
+        return;
+      }
+
+      const resultado = convertir(valor, unidadOrigen, unidadDestino, magnitudActual);
+      if (!Number.isFinite(resultado)) {
+        mostrarError("No se pudo calcular el resultado. Revisa el valor introducido.");
+        return;
+      }
+
+      const entradaFormateada = formatearNumero(valor);
+      const salidaFormateada = formatearNumero(resultado);
+      textoResultado.replaceChildren(
+        document.createTextNode(`${entradaFormateada} ${unidadOrigen.simbolo} = `)
+      );
+      const resultadoDestacado = document.createElement("strong");
+      resultadoDestacado.textContent = `${salidaFormateada} ${unidadDestino.simbolo}`;
+      textoResultado.append(resultadoDestacado);
+      panelResultado.classList.add("is-visible");
+      guardarEnHistorial({
+        entrada: entradaFormateada,
+        salida: salidaFormateada,
+        simboloOrigen: unidadOrigen.simbolo,
+        simboloDestino: unidadDestino.simbolo,
+        magnitud: datos.nombre
+      });
+    }
+
+    // Intercambia las unidades de origen y destino sin cambiar la magnitud activa.
+    function intercambiarUnidades() {
+      const origenAnterior = selectorOrigen.value;
+      selectorOrigen.value = selectorDestino.value;
+      selectorDestino.value = origenAnterior;
+      ocultarError();
+      ocultarResultado();
+    }
+
+    // Reinicia el formulario y el resultado sin recargar ni borrar el historial.
+    function iniciarNuevaConversion() {
+      entradaValor.value = "";
+      ocultarError();
+      ocultarResultado();
+      entradaValor.focus();
+    }
+
+    // Cambia entre temas claro y oscuro y actualiza la etiqueta accesible del botón.
+    function alternarTema() {
+      const temaOscuro = document.documentElement.dataset.theme !== "dark";
+      document.documentElement.dataset.theme = temaOscuro ? "dark" : "light";
+      etiquetaTema.textContent = temaOscuro ? "Modo claro" : "Modo oscuro";
+      botonTema.setAttribute("aria-label", temaOscuro ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
+      iconoTema.innerHTML = temaOscuro
+        ? '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"></path>'
+        : '<path d="M20.2 15.1A8.5 8.5 0 0 1 8.9 3.8 8.5 8.5 0 1 0 20.2 15.1Z"></path>';
+    }
+
+    document.querySelector("#magnitudeTabs").addEventListener("click", (evento) => {
+      const boton = evento.target.closest("[data-magnitude]");
+      if (boton) seleccionarMagnitud(boton.dataset.magnitude, boton);
+    });
+    formulario.addEventListener("submit", procesarConversion);
+    document.querySelector("#swapButton").addEventListener("click", intercambiarUnidades);
+    document.querySelector("#newConversionButton").addEventListener("click", iniciarNuevaConversion);
+    botonTema.addEventListener("click", alternarTema);
+
+    cargarUnidades(magnitudActual);
+  </script>
+</body>
+</html>
